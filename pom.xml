@@ -29,7 +29,7 @@
         <maven.compiler.target>8</maven.compiler.target>
         <maven.deploy.skip>true</maven.deploy.skip>
         <palantir-java-format.version>2.91.0</palantir-java-format.version>
-        <properties-maven-plugin.version>1.4.0</properties-maven-plugin.version>
+        <properties-maven-plugin.version>1.5.0</properties-maven-plugin.version>
         <project.build.outputEncoding>UTF-8</project.build.outputEncoding>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <project.build.testSourceEncoding>UTF-8</project.build.testSourceEncoding>
@@ -77,7 +77,7 @@
         <maven-source-plugin.version>3.4.0</maven-source-plugin.version>
         <maven-surefire-plugin.version>3.6.1</maven-surefire-plugin.version>
         <spotless-maven-plugin.version>3.12.0</spotless-maven-plugin.version>
-        <versions-maven-plugin.version>2.25.3</versions-maven-plugin.version>
+        <versions-maven-plugin.version>2.26.0</versions-maven-plugin.version>
     </properties>
 
     <modules>
