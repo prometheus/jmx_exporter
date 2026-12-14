@@ -269,13 +269,19 @@ public class JmxCollectorConstructorTest {
 
         @Test
         public void testRegisterNoArg() throws Exception {
-            new JmxCollector("---").register();
-
             PrometheusRegistry defaultRegistry = PrometheusRegistry.defaultRegistry;
-            PrometheusRegistryUtils utils = new PrometheusRegistryUtils(defaultRegistry);
-            assertThat(utils.getSampleValue(
-                            "java_lang_OperatingSystem_ProcessCpuTime", new String[] {}, new String[] {}))
-                    .isNotNull();
+            try {
+                new JmxCollector("---").register();
+
+                PrometheusRegistryUtils utils = new PrometheusRegistryUtils(defaultRegistry);
+                assertThat(utils.getSampleValue(
+                                "java_lang_OperatingSystem_ProcessCpuTime", new String[] {}, new String[] {}))
+                        .isNotNull();
+            } finally {
+                // register() adds fixed-name metrics to the JVM-wide default registry; remove them so that
+                // running this test again in the same JVM does not fail with "duplicate metric name"
+                defaultRegistry.clear();
+            }
         }
     }
 
