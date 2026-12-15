@@ -46,9 +46,8 @@ public class BuildInfoMetricsTest {
         String expectedVersion = pkg.getImplementationVersion();
         expectedVersion = expectedVersion != null ? expectedVersion : "unknown";
 
-        List<MetricSnapshot> metricSnapshots =
-                prometheusRegistry.scrape(s -> s.equals("jmx_exporter_build")).stream()
-                        .collect(Collectors.toList());
+        List<MetricSnapshot> metricSnapshots = prometheusRegistry.scrape(s -> s.equals("jmx_exporter_build")).stream()
+                .collect(Collectors.toList());
 
         assertThat(metricSnapshots).isNotNull();
         assertThat(metricSnapshots.size()).isEqualTo(1);

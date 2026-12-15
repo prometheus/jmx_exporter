@@ -459,10 +459,12 @@ public class JmxScraperTest {
                         freshReceiver,
                         cache);
                 freshScraper.doScrape();
-                // other test classes leave beans with a "Text" attribute (e.g. CustomValue) on the platform MBean server,
+                // other test classes leave beans with a "Text" attribute (e.g. CustomValue) on the platform MBean
+                // server,
                 // so only check that the unregistered stringValue bean is gone
                 assertThat(freshReceiver.getRecordedBeans())
-                        .noneMatch(b -> "Text".equals(b.attrName) && "stringValue".equals(b.beanProperties.get("type")));
+                        .noneMatch(
+                                b -> "Text".equals(b.attrName) && "stringValue".equals(b.beanProperties.get("type")));
             } finally {
                 if (platformServer.isRegistered(beanName)) {
                     platformServer.unregisterMBean(beanName);
