@@ -19,10 +19,13 @@ package io.prometheus.jmx;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 
+import io.prometheus.metrics.model.registry.Collector;
 import io.prometheus.metrics.model.registry.PrometheusRegistry;
 import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.FileWriter;
+import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
 import java.nio.charset.StandardCharsets;
 import java.util.logging.LogManager;
 import org.junit.jupiter.api.BeforeAll;
@@ -269,13 +272,32 @@ public class JmxCollectorConstructorTest {
 
         @Test
         public void testRegisterNoArg() throws Exception {
-            new JmxCollector("---").register();
-
             PrometheusRegistry defaultRegistry = PrometheusRegistry.defaultRegistry;
-            PrometheusRegistryUtils utils = new PrometheusRegistryUtils(defaultRegistry);
-            assertThat(utils.getSampleValue(
-                            "java_lang_OperatingSystem_ProcessCpuTime", new String[] {}, new String[] {}))
-                    .isNotNull();
+            JmxCollector jmxCollector = new JmxCollector("---").register();
+            try {
+                PrometheusRegistryUtils utils = new PrometheusRegistryUtils(defaultRegistry);
+                assertThat(utils.getSampleValue(
+                                "java_lang_OperatingSystem_ProcessCpuTime", new String[] {}, new String[] {}))
+                        .isNotNull();
+            } finally {
+                // register() adds the collector and its fixed-name metrics to the JVM-wide default registry;
+                // remove only those, so that running this test again in the same JVM does not fail with
+                // "duplicate metric name" and other registrations in the default registry are left alone
+                unregister(defaultRegistry, jmxCollector);
+            }
+        }
+
+        private void unregister(PrometheusRegistry registry, JmxCollector jmxCollector) throws Exception {
+            for (Field field : JmxCollector.class.getDeclaredFields()) {
+                if (!Modifier.isStatic(field.getModifiers()) && Collector.class.isAssignableFrom(field.getType())) {
+                    field.setAccessible(true);
+                    Collector collector = (Collector) field.get(jmxCollector);
+                    if (collector != null) {
+                        registry.unregister(collector);
+                    }
+                }
+            }
+            registry.unregister(jmxCollector);
         }
     }
 

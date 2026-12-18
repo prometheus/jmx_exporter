@@ -441,30 +441,42 @@ public class JmxScraperTest {
             ObjectName beanName = new ObjectName("io.prometheus.jmx:type=stringValue");
             try {
                 StringValue.registerBean(platformServer);
-                JmxScraper scraper = createScraper(null);
-                scraper.doScrape();
-                assertThat(receiver.getRecordedBeans()).anyMatch(b -> "Text".equals(b.attrName));
+
+                // scrape only the bean under test, so beans left on the platform MBean server by other tests
+                // cannot affect the result
+                createScraper(beanName).doScrape();
+                assertThat(receiver.getRecordedBeans())
+                        .anyMatch(b -> isStringValueBean(b) && "Text".equals(b.attrName));
+                assertThat(cache.getKeyPropertiesPerBean()).containsKey(beanName);
+
                 platformServer.unregisterMBean(beanName);
+
+                // a second scrape with the same cache must evict the entry of the bean that is gone
                 RecordingMBeanReceiver freshReceiver = new RecordingMBeanReceiver();
-                JmxScraper freshScraper = new JmxScraper(
-                        "",
-                        "",
-                        "",
-                        new SslProperties(false),
-                        Collections.singletonList((ObjectName) null),
-                        Collections.emptyList(),
-                        false,
-                        filter,
-                        Collections.emptyList(),
-                        freshReceiver,
-                        cache);
-                freshScraper.doScrape();
-                assertThat(freshReceiver.getRecordedBeans()).noneMatch(b -> "Text".equals(b.attrName));
+                new JmxScraper(
+                                "",
+                                "",
+                                "",
+                                new SslProperties(false),
+                                Collections.singletonList(beanName),
+                                Collections.emptyList(),
+                                false,
+                                filter,
+                                Collections.emptyList(),
+                                freshReceiver,
+                                cache)
+                        .doScrape();
+                assertThat(cache.getKeyPropertiesPerBean()).doesNotContainKey(beanName);
+                assertThat(freshReceiver.getRecordedBeans()).noneMatch(this::isStringValueBean);
             } finally {
                 if (platformServer.isRegistered(beanName)) {
                     platformServer.unregisterMBean(beanName);
                 }
             }
+        }
+
+        private boolean isStringValueBean(RecordedBean bean) {
+            return "io.prometheus.jmx".equals(bean.domain) && "stringValue".equals(bean.beanProperties.get("type"));
         }
     }
 
