@@ -42,6 +42,7 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -893,7 +894,7 @@ public class JmxCollector implements MultiCollector {
             String fullname = toSafeName(name.toString());
 
             if (config.lowercaseOutputName) {
-                fullname = fullname.toLowerCase();
+                fullname = fullname.toLowerCase(Locale.ROOT);
             }
 
             String type = resolveType(ruleType, fullname, beanValue, scraperMetricType);
@@ -909,7 +910,7 @@ public class JmxCollector implements MultiCollector {
                     Map.Entry<String, String> entry = iter.next();
                     String labelName = toSafeName(entry.getKey());
                     if (config.lowercaseOutputLabelNames) {
-                        labelName = labelName.toLowerCase();
+                        labelName = labelName.toLowerCase(Locale.ROOT);
                     }
                     labelNames.add(labelName);
                     labelValues.add(entry.getValue());
@@ -1095,7 +1096,7 @@ public class JmxCollector implements MultiCollector {
                         return;
                     }
                     if (config.lowercaseOutputName) {
-                        name = name.toLowerCase();
+                        name = name.toLowerCase(Locale.ROOT);
                     }
 
                     String type = resolveType(rule.type, name, beanValue, scraperMetricType);
@@ -1118,7 +1119,7 @@ public class JmxCollector implements MultiCollector {
                                 String labelName = toSafeName(matcher.replaceAll(unsafeLabelName));
                                 String labelValue = matcher.replaceAll(labelValReplacement);
                                 if (config.lowercaseOutputLabelNames) {
-                                    labelName = labelName.toLowerCase();
+                                    labelName = labelName.toLowerCase(Locale.ROOT);
                                 }
                                 if (!labelName.isEmpty() && !labelValue.isEmpty()) {
                                     labelNames.add(labelName);
@@ -1187,7 +1188,7 @@ public class JmxCollector implements MultiCollector {
         attributesAsLabelsWithValues.forEach((attributeAsLabelName, attributeValue) -> {
             String labelName = toSafeName(attributeAsLabelName);
             if (config.lowercaseOutputLabelNames) {
-                labelName = labelName.toLowerCase();
+                labelName = labelName.toLowerCase(Locale.ROOT);
             }
             labelNames.add(labelName);
             labelValues.add(attributeValue);
