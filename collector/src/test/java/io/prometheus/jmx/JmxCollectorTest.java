@@ -25,6 +25,7 @@ import io.prometheus.metrics.model.registry.PrometheusRegistry;
 import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Locale;
 import java.util.logging.LogManager;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -118,6 +119,23 @@ public class JmxCollectorTest {
                 .register(prometheusRegistry);
         assertThat(getSampleValue("Foo", new String[] {"abc"}, new String[] {"DEF"}))
                 .isCloseTo(200, within(0.001));
+    }
+
+    @Test
+    public void testLowercaseOutputNameAndLabelNamesIgnoreDefaultLocale() throws Exception {
+        Locale defaultLocale = Locale.getDefault();
+        // In the Turkish locale, "I".toLowerCase() is the dotless "ı".
+        Locale.setDefault(new Locale("tr", "TR"));
+        try {
+            new JmxCollector(
+                            "\n---\nlowercaseOutputName: true\nlowercaseOutputLabelNames: true\nrules:\n- pattern: `^hadoop<service=DataNode, name=DataNodeActivity-ams-hdd001-50010><>replaceBlockOpMinTime:`\n  name: INDEX_FOO\n  labels:\n    ID: v"
+                                    .replace('`', '"'))
+                    .register(prometheusRegistry);
+            assertThat(getSampleValue("index_foo", new String[] {"id"}, new String[] {"v"}))
+                    .isCloseTo(200, within(0.001));
+        } finally {
+            Locale.setDefault(defaultLocale);
+        }
     }
 
     @Test
