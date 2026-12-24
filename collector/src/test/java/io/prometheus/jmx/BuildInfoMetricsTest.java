@@ -29,9 +29,13 @@ import org.junit.jupiter.api.Test;
 
 public class BuildInfoMetricsTest {
 
+    private PrometheusRegistry prometheusRegistry;
+
     @BeforeEach
     public void setUp() {
-        new BuildInfoMetrics().register();
+        // use a fresh registry so the test does not depend on (or pollute) the JVM-wide default registry
+        prometheusRegistry = new PrometheusRegistry();
+        new BuildInfoMetrics().register(prometheusRegistry);
     }
 
     @Test
@@ -42,9 +46,8 @@ public class BuildInfoMetricsTest {
         String expectedVersion = pkg.getImplementationVersion();
         expectedVersion = expectedVersion != null ? expectedVersion : "unknown";
 
-        List<MetricSnapshot> metricSnapshots =
-                PrometheusRegistry.defaultRegistry.scrape(s -> s.equals("jmx_exporter_build")).stream()
-                        .collect(Collectors.toList());
+        List<MetricSnapshot> metricSnapshots = prometheusRegistry.scrape(s -> s.equals("jmx_exporter_build")).stream()
+                .collect(Collectors.toList());
 
         assertThat(metricSnapshots).isNotNull();
         assertThat(metricSnapshots.size()).isEqualTo(1);

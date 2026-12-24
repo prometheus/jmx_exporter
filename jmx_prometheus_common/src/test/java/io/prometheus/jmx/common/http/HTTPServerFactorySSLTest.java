@@ -506,7 +506,7 @@ public class HTTPServerFactorySSLTest {
         io.prometheus.metrics.core.metrics.Counter rejectedCounter =
                 io.prometheus.metrics.core.metrics.Counter.builder()
                         .name("test_rejected")
-                        .register();
+                        .build();
         com.sun.net.httpserver.HttpHandler delegate = exchange -> exchange.sendResponseHeaders(200, -1);
         Object handler = constructor.newInstance(delegate, false, null, rejectedCounter, null);
         assertThat(handler).isNotNull();
@@ -526,7 +526,7 @@ public class HTTPServerFactorySSLTest {
         io.prometheus.metrics.core.metrics.Counter rejectedCounter =
                 io.prometheus.metrics.core.metrics.Counter.builder()
                         .name("test_rejected_2")
-                        .register();
+                        .build();
         com.sun.net.httpserver.HttpHandler delegate = exchange -> exchange.sendResponseHeaders(200, -1);
         Object handler = constructor.newInstance(delegate, true, "custom.subject", rejectedCounter, null);
         assertThat(handler).isNotNull();
