@@ -21,8 +21,10 @@ import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -68,6 +70,41 @@ public class YamlSupportTest {
         Map<Object, Object> result = YamlSupport.loadYaml(yamlPath.toFile());
         assertThat(result).isNotNull();
         assertThat(result.get("key")).isEqualTo("value");
+    }
+
+    @Test
+    public void testLoadYamlFileIsReadAsUtf8() throws Exception {
+        Path yamlPath = tempDir.resolve("utf8.yaml");
+        Path outputPath = tempDir.resolve("output.txt");
+        Files.write(yamlPath, "key: Z\u00fcrich".getBytes(StandardCharsets.UTF_8));
+
+        // The default charset is fixed when a JVM starts, so load the file in another JVM.
+        Process process = new ProcessBuilder(
+                        Paths.get(System.getProperty("java.home"), "bin", "java")
+                                .toString(),
+                        "-Dfile.encoding=ISO-8859-1",
+                        "-cp",
+                        System.getProperty("java.class.path"),
+                        LoadYamlMain.class.getName(),
+                        yamlPath.toString())
+                .redirectErrorStream(true)
+                .redirectOutput(outputPath.toFile())
+                .start();
+
+        assertThat(process.waitFor()).isZero();
+        assertThat(new String(Files.readAllBytes(outputPath), StandardCharsets.UTF_8))
+                .contains("key length=6");
+    }
+
+    /**
+     * Prints the length of a value from a YAML file. A wrongly decoded value is longer.
+     */
+    static class LoadYamlMain {
+
+        public static void main(String[] args) throws Exception {
+            String value = (String) YamlSupport.loadYaml(new File(args[0])).get("key");
+            System.out.println("key length=" + value.length());
+        }
     }
 
     @Test

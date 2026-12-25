@@ -24,6 +24,8 @@ import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.FileWriter;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Paths;
 import java.util.logging.LogManager;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -131,6 +133,65 @@ public class JmxCollectorConstructorTest {
 
             assertThatIllegalArgumentException()
                     .isThrownBy(() -> new JmxCollector(configFile, JmxCollector.Mode.AGENT));
+        }
+
+        @Test
+        public void testConfigFileIsReadAsUtf8(@TempDir File tempDir) throws Exception {
+            File configFile = new File(tempDir, "config.yaml");
+            File outputFile = new File(tempDir, "output.txt");
+
+            // The default charset is fixed when a JVM starts, so load the file in another JVM.
+            Process process = new ProcessBuilder(
+                            Paths.get(System.getProperty("java.home"), "bin", "java")
+                                    .toString(),
+                            "-Dfile.encoding=ISO-8859-1",
+                            "-cp",
+                            System.getProperty("java.class.path"),
+                            ConfigFileCharsetMain.class.getName(),
+                            configFile.getPath())
+                    .redirectErrorStream(true)
+                    .redirectOutput(outputFile)
+                    .start();
+
+            assertThat(process.waitFor()).isZero();
+            assertThat(new String(Files.readAllBytes(outputFile.toPath()), StandardCharsets.UTF_8))
+                    .contains("loaded=Z\\u00fcrich")
+                    .contains("reloaded=K\\u00f6ln");
+        }
+    }
+
+    /**
+     * Prints a label value from a configuration file, before and after a reload.
+     */
+    static class ConfigFileCharsetMain {
+
+        public static void main(String[] args) throws Exception {
+            File configFile = new File(args[0]);
+            PrometheusRegistry prometheusRegistry = new PrometheusRegistry();
+
+            writeConfig(configFile, "Z\u00fcrich");
+            new JmxCollector(configFile).register(prometheusRegistry);
+            System.out.println("loaded=" + scrapeSite(prometheusRegistry));
+
+            writeConfig(configFile, "K\u00f6ln");
+            configFile.setLastModified(System.currentTimeMillis() + 10000);
+            System.out.println("reloaded=" + scrapeSite(prometheusRegistry));
+        }
+
+        private static void writeConfig(File configFile, String site) throws Exception {
+            String yaml = "rules:\n- pattern: 'java.lang<type=Threading><>ThreadCount'\n  name: threads\n"
+                    + "  labels:\n    site: '" + site + "'\n";
+            Files.write(configFile.toPath(), yaml.getBytes(StandardCharsets.UTF_8));
+        }
+
+        private static String scrapeSite(PrometheusRegistry prometheusRegistry) {
+            StringBuilder escaped = new StringBuilder();
+            prometheusRegistry.scrape().stream()
+                    .filter(snapshot -> snapshot.getMetadata().getName().equals("threads"))
+                    .flatMap(snapshot -> snapshot.getDataPoints().stream())
+                    .flatMapToInt(dataPoint -> dataPoint.getLabels().get("site").chars())
+                    .forEach(c -> escaped.append(c < 128 ? String.valueOf((char) c) : String.format("\\u%04x", c)));
+            return escaped.toString();
         }
     }
 

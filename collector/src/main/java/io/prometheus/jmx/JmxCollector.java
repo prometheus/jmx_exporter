@@ -29,11 +29,14 @@ import io.prometheus.metrics.model.registry.PrometheusRegistry;
 import io.prometheus.metrics.model.snapshots.MetricSnapshots;
 import io.prometheus.metrics.model.snapshots.Unit;
 import java.io.File;
-import java.io.FileReader;
+import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.InputStreamReader;
 import java.io.PrintWriter;
+import java.io.Reader;
 import java.io.StringWriter;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
@@ -242,8 +245,8 @@ public class JmxCollector implements MultiCollector {
         Objects.requireNonNull(in, "configuration file must not be null");
         configFile = in;
         this.mode = mode;
-        try (FileReader fr = new FileReader(in)) {
-            config = loadConfig(new Yaml(new SafeConstructor(new LoaderOptions())).load(fr));
+        try (Reader reader = newConfigReader(in)) {
+            config = loadConfig(new Yaml(new SafeConstructor(new LoaderOptions())).load(reader));
         }
         config.lastUpdate = configFile.lastModified();
         exitOnConfigError();
@@ -336,9 +339,16 @@ public class JmxCollector implements MultiCollector {
         }
     }
 
+    /**
+     * Opens a configuration file as UTF-8, regardless of the JVM default charset.
+     */
+    private static Reader newConfigReader(File file) throws IOException {
+        return new InputStreamReader(new FileInputStream(file), StandardCharsets.UTF_8);
+    }
+
     private void reloadConfig() {
-        try (FileReader fr = new FileReader(configFile)) {
-            Map<String, Object> newYamlConfig = new Yaml(new SafeConstructor(new LoaderOptions())).load(fr);
+        try (Reader reader = newConfigReader(configFile)) {
+            Map<String, Object> newYamlConfig = new Yaml(new SafeConstructor(new LoaderOptions())).load(reader);
             Config newConfig = loadConfig(newYamlConfig);
             newConfig.lastUpdate = configFile.lastModified();
             config = newConfig;
