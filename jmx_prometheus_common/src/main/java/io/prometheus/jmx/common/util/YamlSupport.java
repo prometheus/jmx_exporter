@@ -17,9 +17,11 @@
 package io.prometheus.jmx.common.util;
 
 import java.io.File;
-import java.io.FileReader;
+import java.io.FileInputStream;
 import java.io.IOException;
+import java.io.InputStreamReader;
 import java.io.Reader;
+import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import org.yaml.snakeyaml.LoaderOptions;
 import org.yaml.snakeyaml.Yaml;
@@ -57,14 +59,14 @@ public class YamlSupport {
     }
 
     /**
-     * Loads a YAML file into a map structure.
+     * Loads a UTF-8 encoded YAML file into a map structure.
      *
      * @param file the YAML file to load, must not be {@code null} and must exist
      * @return a map representing the YAML structure, may be empty but never {@code null}
      * @throws IOException if the file cannot be read or parsed
      */
     public static Map<Object, Object> loadYaml(File file) throws IOException {
-        try (Reader reader = new FileReader(file)) {
+        try (Reader reader = new InputStreamReader(new FileInputStream(file), StandardCharsets.UTF_8)) {
             return new Yaml(new SafeConstructor(new LoaderOptions())).load(reader);
         }
     }
